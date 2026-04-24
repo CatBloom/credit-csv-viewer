@@ -39,7 +39,7 @@ export const TrendChart = ({
     <div className="chart-wrap">
       <ResponsiveContainer width="100%" height={280}>
         <LineChart data={data}>
-          <XAxis dataKey="label" />
+          <XAxis dataKey="label" interval={0} padding={{ left: 20, right: 20 }} />
           <YAxis tickFormatter={(value) => `${Math.round(value / 1000)}k`} />
           <Tooltip formatter={(value: number) => formatCurrency(value)} />
           <Line
