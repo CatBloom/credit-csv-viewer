@@ -108,6 +108,24 @@ describe("selectors", () => {
     });
   });
 
+  it("builds monthly summary rows for the detail page", () => {
+    const summary = summarizeMerchants(rows);
+    expect(summary).toEqual([
+      {
+        merchant: "Store A",
+        normalizedMerchant: "Store A",
+        totalAmount: 1200,
+        count: 2
+      },
+      {
+        merchant: "Store B",
+        normalizedMerchant: "Store B",
+        totalAmount: 300,
+        count: 1
+      }
+    ]);
+  });
+
   it("fills missing months with zero for yearly trend", () => {
     const trend = buildYearlyTrend(rows, "2026");
     expect(trend).toHaveLength(12);

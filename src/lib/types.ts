@@ -36,6 +36,8 @@ export type MerchantMonthlySummary = {
   totalAmount: number;
 };
 
+export type ViewMode = "detail" | "monthly-summary";
+
 export type AppData = {
   transactions: Transaction[];
   years: string[];
