@@ -1,6 +1,22 @@
 import { normalizeMerchant } from "./format";
 import type { MerchantSummary, MonthlyTotal, Transaction } from "./types";
 
+const toDateKey = (date: string) => {
+  const match = date.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+
+  if (!match) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+
+  const [, year, month, day] = match;
+  return Number(`${year}${month.padStart(2, "0")}${day.padStart(2, "0")}`);
+};
+
+export const compareTransactionDateAsc = (
+  left: Pick<Transaction, "date">,
+  right: Pick<Transaction, "date">
+) => toDateKey(left.date) - toDateKey(right.date);
+
 export const filterTransactions = (
   transactions: Transaction[],
   year: string,
@@ -16,7 +32,7 @@ export const filterTransactions = (
         ? transaction.normalizedMerchant === normalizedQuery
         : true
     )
-    .sort((left, right) => left.date.localeCompare(right.date));
+    .sort(compareTransactionDateAsc);
 };
 
 export const summarizeMerchants = (

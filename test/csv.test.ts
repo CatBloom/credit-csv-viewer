@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { buildPeriodIndex, parseCsvText, parseFilenamePeriod, splitCsvLine } from "../src/lib/csv";
-import { buildYearlyTrend, filterTransactions, summarizeMerchants } from "../src/lib/selectors";
+import {
+  buildYearlyTrend,
+  compareTransactionDateAsc,
+  filterTransactions,
+  summarizeMerchants
+} from "../src/lib/selectors";
 
 describe("csv helpers", () => {
   it("parses filename periods from YYYYMM.csv only", () => {
@@ -84,5 +89,21 @@ describe("selectors", () => {
     expect(trend).toHaveLength(12);
     expect(trend[4].amount).toBe(1500);
     expect(trend[0].amount).toBe(0);
+  });
+
+  it("sorts transaction dates by actual calendar order", () => {
+    const dates = [
+      { date: "2026/4/11" },
+      { date: "2026/4/1" },
+      { date: "2026/4/2" },
+      { date: "2026/4/10" }
+    ];
+
+    expect(dates.sort(compareTransactionDateAsc)).toEqual([
+      { date: "2026/4/1" },
+      { date: "2026/4/2" },
+      { date: "2026/4/10" },
+      { date: "2026/4/11" }
+    ]);
   });
 });

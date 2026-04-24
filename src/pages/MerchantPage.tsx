@@ -6,6 +6,7 @@ import { TransactionTable } from "../components/TransactionTable";
 import {
   buildMerchantTrendAll,
   buildMerchantTrendYear,
+  compareTransactionDateAsc,
   summarizePeriod
 } from "../lib/selectors";
 import type { AppData } from "../lib/types";
@@ -20,7 +21,7 @@ export const MerchantPage = ({ data }: { data: AppData }) => {
     () =>
       data.transactions
         .filter((transaction) => transaction.normalizedMerchant === merchant)
-        .sort((left, right) => left.date.localeCompare(right.date)),
+        .sort(compareTransactionDateAsc),
     [data.transactions, merchant]
   );
 
