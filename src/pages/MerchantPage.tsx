@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
+import { MerchantMonthlyTable } from "../components/MerchantMonthlyTable";
 import { TrendChart } from "../components/Charts";
 import { SummaryCards } from "../components/SummaryCards";
-import { TransactionTable } from "../components/TransactionTable";
 import {
   buildMerchantTrendAll,
   buildMerchantTrendYear,
   compareTransactionDateAsc,
+  summarizeMerchantByMonth,
   summarizePeriod
 } from "../lib/selectors";
 import type { AppData } from "../lib/types";
@@ -26,6 +27,7 @@ export const MerchantPage = ({ data }: { data: AppData }) => {
   );
 
   const summary = summarizePeriod(rows);
+  const monthlyRows = summarizeMerchantByMonth(rows);
   const displayName = rows[0]?.merchant.trim() ?? merchant;
   const trend =
     mode === "all"
@@ -69,7 +71,7 @@ export const MerchantPage = ({ data }: { data: AppData }) => {
         title={mode === "all" ? "月ごとの金額推移" : `${selectedYear}年の月ごとの金額推移`}
         data={trend}
       />
-      <TransactionTable rows={rows} />
+      <MerchantMonthlyTable rows={monthlyRows} />
     </div>
   );
 };

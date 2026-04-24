@@ -30,6 +30,12 @@ export type MonthlyTotal = {
   amount: number;
 };
 
+export type MerchantMonthlySummary = {
+  key: string;
+  periodLabel: string;
+  totalAmount: number;
+};
+
 export type AppData = {
   transactions: Transaction[];
   years: string[];

@@ -50,7 +50,7 @@ export const DetailFilters = ({
         <input
           value={merchantFilter}
           onChange={(event) => onMerchantChange(event.target.value)}
-          placeholder="完全一致で絞り込み"
+          placeholder="部分一致で絞り込み"
         />
       </label>
     </div>

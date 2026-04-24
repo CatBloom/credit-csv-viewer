@@ -1,5 +1,10 @@
 import { normalizeMerchant } from "./format";
-import type { MerchantSummary, MonthlyTotal, Transaction } from "./types";
+import type {
+  MerchantMonthlySummary,
+  MerchantSummary,
+  MonthlyTotal,
+  Transaction
+} from "./types";
 
 const toDateKey = (date: string) => {
   const match = date.match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
@@ -29,7 +34,7 @@ export const filterTransactions = (
     .filter((transaction) => transaction.year === year && transaction.month === month)
     .filter((transaction) =>
       normalizedQuery
-        ? transaction.normalizedMerchant === normalizedQuery
+        ? transaction.normalizedMerchant.includes(normalizedQuery)
         : true
     )
     .sort(compareTransactionDateAsc);
@@ -145,3 +150,27 @@ export const buildMerchantTrendYear = (
     ),
     year
   );
+
+export const summarizeMerchantByMonth = (
+  transactions: Transaction[]
+): MerchantMonthlySummary[] => {
+  const map = new Map<string, MerchantMonthlySummary>();
+
+  transactions.forEach((transaction) => {
+    const key = `${transaction.year}-${transaction.month}`;
+    const current = map.get(key);
+
+    if (current) {
+      current.totalAmount += transaction.amount;
+      return;
+    }
+
+    map.set(key, {
+      key,
+      periodLabel: `${transaction.year}/${transaction.month}`,
+      totalAmount: transaction.amount
+    });
+  });
+
+  return [...map.values()].sort((left, right) => left.key.localeCompare(right.key));
+};

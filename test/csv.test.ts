@@ -9,6 +9,7 @@ import {
   buildYearlyTrend,
   compareTransactionDateAsc,
   filterTransactions,
+  summarizeMerchantByMonth,
   summarizeMerchants
 } from "../src/lib/selectors";
 
@@ -93,8 +94,8 @@ describe("selectors", () => {
     ].join("\n")
   );
 
-  it("filters by year, month, and trimmed exact merchant name", () => {
-    const filtered = filterTransactions(rows, "2026", "04", "Store A");
+  it("filters by year, month, and partial merchant name", () => {
+    const filtered = filterTransactions(rows, "2026", "04", "Store");
     expect(filtered).toHaveLength(2);
   });
 
@@ -112,6 +113,17 @@ describe("selectors", () => {
     expect(trend).toHaveLength(12);
     expect(trend[3].amount).toBe(1500);
     expect(trend[0].amount).toBe(0);
+  });
+
+  it("summarizes merchant rows by month", () => {
+    const monthly = summarizeMerchantByMonth(rows);
+    expect(monthly).toEqual([
+      {
+        key: "2026-04",
+        periodLabel: "2026/04",
+        totalAmount: 1500
+      }
+    ]);
   });
 
   it("sorts transaction dates by actual calendar order", () => {
