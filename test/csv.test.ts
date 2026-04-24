@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildPeriodIndex, parseCsvText, parseFilenamePeriod, splitCsvLine } from "../src/lib/csv";
+import {
+  buildPeriodIndex,
+  parseCsvText,
+  parseFilenamePeriod,
+  splitCsvLine
+} from "../src/lib/csv";
 import {
   buildYearlyTrend,
   compareTransactionDateAsc,
@@ -33,16 +38,32 @@ describe("csv helpers", () => {
     const rows = parseCsvText(
       "202605.csv",
       { year: "2026", month: "05" },
-      ["2026/4/1,店A,x,x,,'26/05,500,500", ",店B,x,x,,'26/05,500,500"].join("\n")
+      ["2026/4/1,Store A,x,x,,'26/05,500,500", ",Store B,x,x,,'26/05,500,500"].join(
+        "\n"
+      )
     );
 
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       date: "2026/4/1",
-      merchant: "店A",
+      sortableDate: "2026/04/01",
+      merchant: "Store A",
       amount: 500,
       year: "2026",
       month: "05"
+    });
+  });
+
+  it("completes MM/DD dates with the file year", () => {
+    const rows = parseCsvText(
+      "202605.csv",
+      { year: "2026", month: "05" },
+      "04/23,Store A,x,x,,'26/05,500,500"
+    );
+
+    expect(rows[0]).toMatchObject({
+      date: "04/23",
+      sortableDate: "2026/04/23"
     });
   });
 
@@ -64,21 +85,21 @@ describe("selectors", () => {
     "202605.csv",
     { year: "2026", month: "05" },
     [
-      "2026/4/1,店A,x,x,,'26/05,500,500",
-      "2026/4/2, 店A ,x,x,,'26/05,700,700",
-      "2026/4/3,店B,x,x,,'26/05,300,300"
+      "2026/4/1,Store A,x,x,,'26/05,500,500",
+      "04/02, Store A ,x,x,,'26/05,700,700",
+      "2026/4/3,Store B,x,x,,'26/05,300,300"
     ].join("\n")
   );
 
   it("filters by year, month, and trimmed exact merchant name", () => {
-    const filtered = filterTransactions(rows, "2026", "05", "店A");
+    const filtered = filterTransactions(rows, "2026", "05", "Store A");
     expect(filtered).toHaveLength(2);
   });
 
   it("summarizes merchants by normalized name", () => {
     const summary = summarizeMerchants(rows);
     expect(summary[0]).toMatchObject({
-      normalizedMerchant: "店A",
+      normalizedMerchant: "Store A",
       totalAmount: 1200,
       count: 2
     });
@@ -93,17 +114,17 @@ describe("selectors", () => {
 
   it("sorts transaction dates by actual calendar order", () => {
     const dates = [
-      { date: "2026/4/11" },
-      { date: "2026/4/1" },
-      { date: "2026/4/2" },
-      { date: "2026/4/10" }
+      { date: "2026/4/11", sortableDate: "2026/04/11" },
+      { date: "2026/4/1", sortableDate: "2026/04/01" },
+      { date: "04/02", sortableDate: "2026/04/02" },
+      { date: "2026/4/10", sortableDate: "2026/04/10" }
     ];
 
     expect(dates.sort(compareTransactionDateAsc)).toEqual([
-      { date: "2026/4/1" },
-      { date: "2026/4/2" },
-      { date: "2026/4/10" },
-      { date: "2026/4/11" }
+      { date: "2026/4/1", sortableDate: "2026/04/01" },
+      { date: "04/02", sortableDate: "2026/04/02" },
+      { date: "2026/4/10", sortableDate: "2026/04/10" },
+      { date: "2026/4/11", sortableDate: "2026/04/11" }
     ]);
   });
 });

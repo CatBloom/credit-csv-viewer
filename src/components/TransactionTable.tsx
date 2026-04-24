@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { formatCurrency } from "../lib/format";
+import { formatCurrency, formatDisplayDate } from "../lib/format";
 import type { Transaction } from "../lib/types";
 
 export const TransactionTable = ({
@@ -23,7 +23,7 @@ export const TransactionTable = ({
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              <td>{row.date}</td>
+              <td>{formatDisplayDate(row.date)}</td>
               <td>
                 <Link to={`/merchant/${encodeURIComponent(row.normalizedMerchant)}`}>
                   {row.merchant.trim()}

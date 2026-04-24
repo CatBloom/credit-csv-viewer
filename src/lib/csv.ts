@@ -67,6 +67,27 @@ const parseAmount = (columns: string[]): number | null => {
   return null;
 };
 
+const normalizeTransactionDate = (
+  rawDate: string,
+  period: PeriodOption
+): string | null => {
+  const fullDateMatch = rawDate.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+
+  if (fullDateMatch) {
+    const [, year, month, day] = fullDateMatch;
+    return `${year}/${month.padStart(2, "0")}/${day.padStart(2, "0")}`;
+  }
+
+  const shortDateMatch = rawDate.match(/^(\d{1,2})\/(\d{1,2})$/);
+
+  if (shortDateMatch) {
+    const [, month, day] = shortDateMatch;
+    return `${period.year}/${month.padStart(2, "0")}/${day.padStart(2, "0")}`;
+  }
+
+  return null;
+};
+
 export const parseCsvText = (
   sourceFile: string,
   period: PeriodOption,
@@ -78,11 +99,12 @@ export const parseCsvText = (
   rows.forEach((line, index) => {
     const columns = splitCsvLine(line);
     const date = (columns[0] ?? "").trim();
+    const sortableDate = normalizeTransactionDate(date, period);
     const merchant = (columns[1] ?? "").trim();
     const amount = parseAmount(columns);
 
     // Older CSV files contain a leading account-info row before transaction rows.
-    const isTransactionRow = /^\d{4}\/\d{1,2}\/\d{1,2}$/.test(date);
+    const isTransactionRow = sortableDate !== null;
 
     if (!isTransactionRow || !merchant || amount === null) {
       return;
@@ -91,6 +113,7 @@ export const parseCsvText = (
     transactions.push({
       id: `${sourceFile}-${index}`,
       date,
+      sortableDate,
       merchant,
       normalizedMerchant: normalizeMerchant(merchant),
       amount,
