@@ -32,17 +32,18 @@ export const normalizeMerchant = (merchant: string) =>
 
 export const formatMerchantLabel = (merchant: string) =>
   normalizeMerchant(merchant)
+    .replace(/[（(].*?[）)]/gu, "")
     .replace(
       /(?<=[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}])[ｰ－—―‐-]+(?=[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}])/gu,
       ""
     )
     .replace(/\s*\/?\s*iD\b/g, "")
+    .replace(/[\p{P}\p{S}]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 
 export const normalizeMerchantGroupKey = (merchant: string) =>
   formatMerchantLabel(merchant)
-    .replace(/[（(].*?[）)]/gu, "")
     .replace(/[\p{P}\p{S}]/gu, " ")
     .replace(/\s+/gu, " ")
     .trim();

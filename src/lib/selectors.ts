@@ -6,6 +6,23 @@ import type {
   Transaction
 } from "./types";
 
+const sumAmounts = (transactions: Transaction[]) =>
+  transactions.reduce((sum, transaction) => sum + transaction.amount, 0);
+
+const filterByMerchantKey = (transactions: Transaction[], merchantKey: string) =>
+  transactions.filter((transaction) => transaction.merchantKey === merchantKey);
+
+const buildMonthlyAmountMap = (transactions: Transaction[]) => {
+  const amounts = new Map<string, number>();
+
+  transactions.forEach((transaction) => {
+    const key = `${transaction.year}-${transaction.month}`;
+    amounts.set(key, (amounts.get(key) ?? 0) + transaction.amount);
+  });
+
+  return amounts;
+};
+
 const toDateKey = (date: string) => {
   const match = date.match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
 
@@ -67,7 +84,7 @@ export const summarizeMerchants = (
 };
 
 export const summarizePeriod = (transactions: Transaction[]) => ({
-  totalAmount: transactions.reduce((sum, item) => sum + item.amount, 0),
+  totalAmount: sumAmounts(transactions),
   count: transactions.length
 });
 
@@ -120,24 +137,22 @@ export const buildMerchantTrendAll = (
   transactions: Transaction[],
   merchant: string
 ): MonthlyTotal[] => {
-  const filtered = transactions.filter(
-    (transaction) => transaction.merchantKey === merchant
-  );
+  const filtered = filterByMerchantKey(transactions, merchant);
+  const monthlyAmounts = buildMonthlyAmountMap(filtered);
 
-  const periods = [...new Set(filtered.map((item) => `${item.year}-${item.month}`))].sort();
+  return [...monthlyAmounts.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([period, amount]) => {
+      const [year, month] = period.split("-");
 
-  return periods.map((period) => {
-    const [year, month] = period.split("-");
-    return {
-      key: period,
-      label: `${year}/${Number(month)}`,
-      year,
-      month,
-      amount: filtered
-        .filter((item) => item.year === year && item.month === month)
-        .reduce((sum, item) => sum + item.amount, 0)
-    };
-  });
+      return {
+        key: period,
+        label: `${year}/${Number(month)}`,
+        year,
+        month,
+        amount
+      };
+    });
 };
 
 export const buildMerchantTrendYear = (
@@ -145,12 +160,7 @@ export const buildMerchantTrendYear = (
   merchant: string,
   year: string
 ) =>
-  buildYearlyTrend(
-    transactions.filter(
-      (transaction) => transaction.merchantKey === merchant
-    ),
-    year
-  );
+  buildYearlyTrend(filterByMerchantKey(transactions, merchant), year);
 
 export const summarizeMerchantByMonth = (
   transactions: Transaction[]
