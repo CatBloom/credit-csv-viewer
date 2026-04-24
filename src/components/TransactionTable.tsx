@@ -48,7 +48,7 @@ export const TransactionTable = ({
               <td>{formatDisplayDate(row.date)}</td>
               <td>
                 <Link to={`/merchant/${encodeURIComponent(row.merchantKey)}`}>
-                  {row.merchant.trim()}
+                  {row.merchantLabel}
                 </Link>
               </td>
               <td>{formatCurrency(row.amount)}</td>

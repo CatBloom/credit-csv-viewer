@@ -1,5 +1,6 @@
 import {
   calculateMerchantSimilarity,
+  formatMerchantLabel,
   MERCHANT_SIMILARITY_THRESHOLD,
   normalizeMerchant,
   normalizeMerchantComparable,
@@ -133,10 +134,10 @@ export const parseCsvText = (
       id: `${sourceFile}-${index}`,
       date,
       sortableDate,
-      merchant,
+      merchant: formatMerchantLabel(merchant),
       normalizedMerchant: normalizeMerchant(merchant),
       merchantKey: normalizeMerchant(merchant),
-      merchantLabel: normalizeMerchant(merchant),
+      merchantLabel: formatMerchantLabel(merchant),
       amount,
       ...getUsagePeriod(sortableDate),
       sourceFile
@@ -177,7 +178,7 @@ export const assignMerchantGroups = (transactions: Transaction[]) => {
     if (!bestGroup) {
       bestGroup = {
         key: merchantKey || transaction.normalizedMerchant,
-        label: merchantKey || transaction.normalizedMerchant,
+        label: transaction.merchantLabel,
         comparable
       };
       groups.push(bestGroup);

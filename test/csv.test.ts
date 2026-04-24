@@ -8,6 +8,8 @@ import {
 } from "../src/lib/csv";
 import {
   calculateMerchantSimilarity,
+  formatMerchantLabel,
+  normalizeMerchant,
   normalizeMerchantComparable,
   normalizeMerchantGroupKey
 } from "../src/lib/format";
@@ -93,6 +95,16 @@ describe("csv helpers", () => {
     expect(normalizeMerchantGroupKey("AMAZON  WEB  SERVICES")).toBe(
       "AMAZON WEB SERVICES"
     );
+  });
+
+  it("converts full-width alphanumerics to half-width", () => {
+    expect(normalizeMerchant("ＡＭＡＺＯＮ　ＷＥＢ　ＳＥＲＶＩＣＥＳ")).toBe(
+      "AMAZON WEB SERVICES"
+    );
+  });
+
+  it("removes iD suffixes from labels", () => {
+    expect(formatMerchantLabel("セブン－イレブン iD")).toBe("セブンイレブン");
   });
 
   it("treats minor missing-character differences as similar", () => {

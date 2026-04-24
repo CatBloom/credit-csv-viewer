@@ -28,7 +28,7 @@ export const MerchantPage = ({ data }: { data: AppData }) => {
 
   const summary = summarizePeriod(rows);
   const monthlyRows = summarizeMerchantByMonth(rows);
-  const displayName = rows[0]?.merchant.trim() ?? merchant;
+  const displayName = rows[0]?.merchantLabel ?? merchant;
   const trend =
     mode === "all"
       ? buildMerchantTrendAll(data.transactions, merchant)

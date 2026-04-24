@@ -27,11 +27,21 @@ export const formatDisplayDate = (date: string) => {
   return date;
 };
 
-export const normalizeMerchant = (merchant: string) => merchant.trim();
+export const normalizeMerchant = (merchant: string) =>
+  merchant.normalize("NFKC").trim();
+
+export const formatMerchantLabel = (merchant: string) =>
+  normalizeMerchant(merchant)
+    .replace(
+      /(?<=[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}])[ｰ－—―‐-]+(?=[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}])/gu,
+      ""
+    )
+    .replace(/\s*\/?\s*iD\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 export const normalizeMerchantGroupKey = (merchant: string) =>
-  normalizeMerchant(merchant)
-    .normalize("NFKC")
+  formatMerchantLabel(merchant)
     .replace(/[（(].*?[）)]/gu, "")
     .replace(/[\p{P}\p{S}]/gu, " ")
     .replace(/\s+/gu, " ")

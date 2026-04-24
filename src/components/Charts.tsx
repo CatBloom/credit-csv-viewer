@@ -68,26 +68,28 @@ export const CompositionChart = ({
       <h2>{title}</h2>
     </div>
     <div className="chart-wrap chart-wrap-pie">
-      <ResponsiveContainer width="100%" height={320}>
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="value"
-            nameKey="name"
-            outerRadius={104}
-            innerRadius={56}
-            paddingAngle={2}
-          >
-            {data.map((entry, index) => (
-              <Cell
-                key={`${entry.name}-${index}`}
-                fill={PIE_COLORS[index % PIE_COLORS.length]}
-              />
-            ))}
-          </Pie>
-          <Tooltip formatter={(value: number) => formatCurrency(value)} />
-        </PieChart>
-      </ResponsiveContainer>
+      <div className="pie-canvas">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              dataKey="value"
+              nameKey="name"
+              outerRadius={122}
+              innerRadius={66}
+              paddingAngle={2}
+            >
+              {data.map((entry, index) => (
+                <Cell
+                  key={`${entry.name}-${index}`}
+                  fill={PIE_COLORS[index % PIE_COLORS.length]}
+                />
+              ))}
+            </Pie>
+            <Tooltip formatter={(value: number) => formatCurrency(value)} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
       <div className="legend-list">
         {data.map((entry) => (
           <div key={entry.name} className="legend-row">
