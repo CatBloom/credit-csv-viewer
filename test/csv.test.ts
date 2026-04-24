@@ -50,7 +50,7 @@ describe("csv helpers", () => {
       merchant: "Store A",
       amount: 500,
       year: "2026",
-      month: "05"
+      month: "04"
     });
   });
 
@@ -63,20 +63,22 @@ describe("csv helpers", () => {
 
     expect(rows[0]).toMatchObject({
       date: "04/23",
-      sortableDate: "2026/04/23"
+      sortableDate: "2026/04/23",
+      year: "2026",
+      month: "04"
     });
   });
 
-  it("builds years and months in ascending order and latest period", () => {
+  it("builds years and months in ascending order and latest usage period", () => {
     const index = buildPeriodIndex([
-      { year: "2026", month: "05" },
+      { year: "2026", month: "04" },
       { year: "2025", month: "12" },
       { year: "2026", month: "01" }
     ]);
 
     expect(index.years).toEqual(["2025", "2026"]);
-    expect(index.monthsByYear["2026"]).toEqual(["01", "05"]);
-    expect(index.latestPeriod).toEqual({ year: "2026", month: "05" });
+    expect(index.monthsByYear["2026"]).toEqual(["01", "04"]);
+    expect(index.latestPeriod).toEqual({ year: "2026", month: "04" });
   });
 });
 
@@ -92,7 +94,7 @@ describe("selectors", () => {
   );
 
   it("filters by year, month, and trimmed exact merchant name", () => {
-    const filtered = filterTransactions(rows, "2026", "05", "Store A");
+    const filtered = filterTransactions(rows, "2026", "04", "Store A");
     expect(filtered).toHaveLength(2);
   });
 
@@ -108,7 +110,7 @@ describe("selectors", () => {
   it("fills missing months with zero for yearly trend", () => {
     const trend = buildYearlyTrend(rows, "2026");
     expect(trend).toHaveLength(12);
-    expect(trend[4].amount).toBe(1500);
+    expect(trend[3].amount).toBe(1500);
     expect(trend[0].amount).toBe(0);
   });
 

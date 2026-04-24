@@ -88,6 +88,19 @@ const normalizeTransactionDate = (
   return null;
 };
 
+const getUsagePeriod = (sortableDate: string): PeriodOption => {
+  const match = sortableDate.match(/^(\d{4})\/(\d{2})\/\d{2}$/);
+
+  if (!match) {
+    throw new Error(`invalid sortable date: ${sortableDate}`);
+  }
+
+  return {
+    year: match[1],
+    month: match[2]
+  };
+};
+
 export const parseCsvText = (
   sourceFile: string,
   period: PeriodOption,
@@ -117,8 +130,7 @@ export const parseCsvText = (
       merchant,
       normalizedMerchant: normalizeMerchant(merchant),
       amount,
-      year: period.year,
-      month: period.month,
+      ...getUsagePeriod(sortableDate),
       sourceFile
     });
   });
@@ -201,6 +213,13 @@ export const loadAppData = async (): Promise<AppData> => {
 
   return {
     transactions,
-    ...buildPeriodIndex(entries.map((entry) => entry.period))
+    ...buildPeriodIndex(
+      [...new Set(transactions.map((transaction) => `${transaction.year}${transaction.month}`))]
+        .sort()
+        .map((value) => ({
+          year: value.slice(0, 4),
+          month: value.slice(4, 6)
+        }))
+    )
   };
 };
