@@ -19,7 +19,7 @@ export const MerchantTable = ({ rows }: { rows: MerchantSummary[] }) => (
           {rows.map((row) => (
             <tr key={row.normalizedMerchant}>
               <td>
-                <Link to={`/merchant/${encodeURIComponent(row.normalizedMerchant)}`}>
+                <Link to={`/merchant/${encodeURIComponent(row.merchantKey)}`}>
                   {row.merchant}
                 </Link>
               </td>

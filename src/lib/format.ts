@@ -1,3 +1,5 @@
+export const MERCHANT_SIMILARITY_THRESHOLD = 0.8;
+
 export const formatCurrency = (value: number) =>
   new Intl.NumberFormat("ja-JP", {
     style: "currency",
@@ -26,3 +28,55 @@ export const formatDisplayDate = (date: string) => {
 };
 
 export const normalizeMerchant = (merchant: string) => merchant.trim();
+
+export const normalizeMerchantGroupKey = (merchant: string) =>
+  normalizeMerchant(merchant)
+    .normalize("NFKC")
+    .replace(/[（(].*?[）)]/gu, "")
+    .replace(/[\p{P}\p{S}]/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+
+export const normalizeMerchantComparable = (merchant: string) =>
+  normalizeMerchantGroupKey(merchant).toLowerCase().replace(/\s+/gu, "");
+
+const buildBigrams = (value: string) => {
+  if (value.length <= 1) {
+    return [value];
+  }
+
+  return Array.from({ length: value.length - 1 }, (_, index) =>
+    value.slice(index, index + 2)
+  );
+};
+
+export const calculateMerchantSimilarity = (left: string, right: string) => {
+  if (left === right) {
+    return 1;
+  }
+
+  if (!left || !right) {
+    return 0;
+  }
+
+  const leftBigrams = buildBigrams(left);
+  const rightBigrams = buildBigrams(right);
+  const rightCounts = new Map<string, number>();
+
+  rightBigrams.forEach((bigram) => {
+    rightCounts.set(bigram, (rightCounts.get(bigram) ?? 0) + 1);
+  });
+
+  let intersection = 0;
+
+  leftBigrams.forEach((bigram) => {
+    const count = rightCounts.get(bigram) ?? 0;
+
+    if (count > 0) {
+      intersection += 1;
+      rightCounts.set(bigram, count - 1);
+    }
+  });
+
+  return (2 * intersection) / (leftBigrams.length + rightBigrams.length);
+};

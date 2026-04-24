@@ -46,7 +46,7 @@ export const summarizeMerchants = (
   const map = new Map<string, MerchantSummary>();
 
   transactions.forEach((transaction) => {
-    const current = map.get(transaction.normalizedMerchant);
+    const current = map.get(transaction.merchantKey);
 
     if (current) {
       current.totalAmount += transaction.amount;
@@ -54,8 +54,9 @@ export const summarizeMerchants = (
       return;
     }
 
-    map.set(transaction.normalizedMerchant, {
-      merchant: transaction.merchant.trim(),
+    map.set(transaction.merchantKey, {
+      merchant: transaction.merchantLabel,
+      merchantKey: transaction.merchantKey,
       normalizedMerchant: transaction.normalizedMerchant,
       totalAmount: transaction.amount,
       count: 1
@@ -120,7 +121,7 @@ export const buildMerchantTrendAll = (
   merchant: string
 ): MonthlyTotal[] => {
   const filtered = transactions.filter(
-    (transaction) => transaction.normalizedMerchant === merchant
+    (transaction) => transaction.merchantKey === merchant
   );
 
   const periods = [...new Set(filtered.map((item) => `${item.year}-${item.month}`))].sort();
@@ -146,7 +147,7 @@ export const buildMerchantTrendYear = (
 ) =>
   buildYearlyTrend(
     transactions.filter(
-      (transaction) => transaction.normalizedMerchant === merchant
+      (transaction) => transaction.merchantKey === merchant
     ),
     year
   );

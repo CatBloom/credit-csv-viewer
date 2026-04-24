@@ -4,6 +4,8 @@ export type Transaction = {
   sortableDate: string;
   merchant: string;
   normalizedMerchant: string;
+  merchantKey: string;
+  merchantLabel: string;
   amount: number;
   year: string;
   month: string;
@@ -17,6 +19,7 @@ export type PeriodOption = {
 
 export type MerchantSummary = {
   merchant: string;
+  merchantKey: string;
   normalizedMerchant: string;
   totalAmount: number;
   count: number;

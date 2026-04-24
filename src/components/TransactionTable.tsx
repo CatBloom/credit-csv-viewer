@@ -47,7 +47,7 @@ export const TransactionTable = ({
             <tr key={row.id}>
               <td>{formatDisplayDate(row.date)}</td>
               <td>
-                <Link to={`/merchant/${encodeURIComponent(row.normalizedMerchant)}`}>
+                <Link to={`/merchant/${encodeURIComponent(row.merchantKey)}`}>
                   {row.merchant.trim()}
                 </Link>
               </td>

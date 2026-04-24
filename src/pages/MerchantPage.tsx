@@ -21,7 +21,7 @@ export const MerchantPage = ({ data }: { data: AppData }) => {
   const rows = useMemo(
     () =>
       data.transactions
-        .filter((transaction) => transaction.normalizedMerchant === merchant)
+        .filter((transaction) => transaction.merchantKey === merchant)
         .sort(compareTransactionDateAsc),
     [data.transactions, merchant]
   );

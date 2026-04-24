@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  assignMerchantGroups,
   buildPeriodIndex,
   parseCsvText,
   parseFilenamePeriod,
   splitCsvLine
 } from "../src/lib/csv";
+import {
+  calculateMerchantSimilarity,
+  normalizeMerchantComparable,
+  normalizeMerchantGroupKey
+} from "../src/lib/format";
 import {
   buildYearlyTrend,
   compareTransactionDateAsc,
@@ -81,47 +87,56 @@ describe("csv helpers", () => {
     expect(index.monthsByYear["2026"]).toEqual(["01", "04"]);
     expect(index.latestPeriod).toEqual({ year: "2026", month: "04" });
   });
+
+  it("removes parenthesized suffixes and normalizes whitespace", () => {
+    expect(normalizeMerchantGroupKey("GRYPHLINE (NA )")).toBe("GRYPHLINE");
+    expect(normalizeMerchantGroupKey("AMAZON  WEB  SERVICES")).toBe(
+      "AMAZON WEB SERVICES"
+    );
+  });
+
+  it("treats minor missing-character differences as similar", () => {
+    const left = normalizeMerchantComparable("GOOGLE *YOUTUBEPREMIUM (LONDON )");
+    const right = normalizeMerchantComparable("GOOGLE YOUTUBEPREMIU");
+    expect(calculateMerchantSimilarity(left, right)).toBeGreaterThanOrEqual(0.8);
+  });
 });
 
 describe("selectors", () => {
-  const rows = parseCsvText(
-    "202605.csv",
-    { year: "2026", month: "05" },
-    [
-      "2026/4/1,Store A,x,x,,'26/05,500,500",
-      "04/02, Store A ,x,x,,'26/05,700,700",
-      "2026/4/3,Store B,x,x,,'26/05,300,300"
-    ].join("\n")
+  const rows = assignMerchantGroups(
+    parseCsvText(
+      "202605.csv",
+      { year: "2026", month: "05" },
+      [
+        "2026/4/1,GOOGLE *YOUTUBEPREMIUM (LONDON ),x,x,,'26/05,500,500",
+        "04/02,GOOGLE YOUTUBEPREMIU,x,x,,'26/05,700,700",
+        "2026/4/3,AMAZON  WEB  SERVICES,x,x,,'26/05,300,300",
+        "2026/4/4,AMAZON WEB SERVICES,x,x,,'26/05,200,200"
+      ].join("\n")
+    )
   );
 
   it("filters by year, month, and partial merchant name", () => {
-    const filtered = filterTransactions(rows, "2026", "04", "Store");
+    const filtered = filterTransactions(rows, "2026", "04", "GOOGLE");
     expect(filtered).toHaveLength(2);
   });
 
-  it("summarizes merchants by normalized name", () => {
-    const summary = summarizeMerchants(rows);
-    expect(summary[0]).toMatchObject({
-      normalizedMerchant: "Store A",
-      totalAmount: 1200,
-      count: 2
-    });
-  });
-
-  it("builds monthly summary rows for the detail page", () => {
+  it("summarizes merchants by grouping key", () => {
     const summary = summarizeMerchants(rows);
     expect(summary).toEqual([
       {
-        merchant: "Store A",
-        normalizedMerchant: "Store A",
+        merchant: "GOOGLE YOUTUBEPREMIUM",
+        merchantKey: "GOOGLE YOUTUBEPREMIUM",
+        normalizedMerchant: "GOOGLE *YOUTUBEPREMIUM (LONDON )",
         totalAmount: 1200,
         count: 2
       },
       {
-        merchant: "Store B",
-        normalizedMerchant: "Store B",
-        totalAmount: 300,
-        count: 1
+        merchant: "AMAZON WEB SERVICES",
+        merchantKey: "AMAZON WEB SERVICES",
+        normalizedMerchant: "AMAZON  WEB  SERVICES",
+        totalAmount: 500,
+        count: 2
       }
     ]);
   });
@@ -129,7 +144,7 @@ describe("selectors", () => {
   it("fills missing months with zero for yearly trend", () => {
     const trend = buildYearlyTrend(rows, "2026");
     expect(trend).toHaveLength(12);
-    expect(trend[3].amount).toBe(1500);
+    expect(trend[3].amount).toBe(1700);
     expect(trend[0].amount).toBe(0);
   });
 
@@ -139,7 +154,7 @@ describe("selectors", () => {
       {
         key: "2026-04",
         periodLabel: "2026/04",
-        totalAmount: 1500
+        totalAmount: 1700
       }
     ]);
   });

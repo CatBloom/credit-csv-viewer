@@ -1,4 +1,10 @@
-import { normalizeMerchant } from "./format";
+import {
+  calculateMerchantSimilarity,
+  MERCHANT_SIMILARITY_THRESHOLD,
+  normalizeMerchant,
+  normalizeMerchantComparable,
+  normalizeMerchantGroupKey
+} from "./format";
 import type { AppData, PeriodOption, Transaction } from "./types";
 
 const csvModules = import.meta.glob("../../data/*.csv", {
@@ -129,6 +135,8 @@ export const parseCsvText = (
       sortableDate,
       merchant,
       normalizedMerchant: normalizeMerchant(merchant),
+      merchantKey: normalizeMerchant(merchant),
+      merchantLabel: normalizeMerchant(merchant),
       amount,
       ...getUsagePeriod(sortableDate),
       sourceFile
@@ -136,6 +144,51 @@ export const parseCsvText = (
   });
 
   return transactions;
+};
+
+export const assignMerchantGroups = (transactions: Transaction[]) => {
+  const groups: Array<{
+    key: string;
+    label: string;
+    comparable: string;
+  }> = [];
+
+  return transactions.map((transaction) => {
+    const merchantKey = normalizeMerchantGroupKey(transaction.merchant);
+    const comparable = normalizeMerchantComparable(transaction.merchant);
+    let bestGroup:
+      | {
+          key: string;
+          label: string;
+          comparable: string;
+        }
+      | undefined;
+    let bestScore = 0;
+
+    groups.forEach((group) => {
+      const score = calculateMerchantSimilarity(comparable, group.comparable);
+
+      if (score >= MERCHANT_SIMILARITY_THRESHOLD && score > bestScore) {
+        bestGroup = group;
+        bestScore = score;
+      }
+    });
+
+    if (!bestGroup) {
+      bestGroup = {
+        key: merchantKey || transaction.normalizedMerchant,
+        label: merchantKey || transaction.normalizedMerchant,
+        comparable
+      };
+      groups.push(bestGroup);
+    }
+
+    return {
+      ...transaction,
+      merchantKey: bestGroup.key,
+      merchantLabel: bestGroup.label
+    };
+  });
 };
 
 export const buildPeriodIndex = (
@@ -203,9 +256,11 @@ export const loadAppData = async (): Promise<AppData> => {
     }))
   );
 
-  const transactions = textList.flatMap((entry) =>
+  const parsedTransactions = textList.flatMap((entry) =>
     parseCsvText(entry.sourceFile, entry.period, entry.text)
   );
+
+  const transactions = assignMerchantGroups(parsedTransactions);
 
   if (transactions.length === 0) {
     throw new Error("CSV から表示可能な明細を読み取れませんでした。");
