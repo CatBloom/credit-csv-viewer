@@ -1,0 +1,37 @@
+export type Transaction = {
+  id: string;
+  date: string;
+  merchant: string;
+  normalizedMerchant: string;
+  amount: number;
+  year: string;
+  month: string;
+  sourceFile: string;
+};
+
+export type PeriodOption = {
+  year: string;
+  month: string;
+};
+
+export type MerchantSummary = {
+  merchant: string;
+  normalizedMerchant: string;
+  totalAmount: number;
+  count: number;
+};
+
+export type MonthlyTotal = {
+  key: string;
+  label: string;
+  year: string;
+  month: string;
+  amount: number;
+};
+
+export type AppData = {
+  transactions: Transaction[];
+  years: string[];
+  monthsByYear: Record<string, string[]>;
+  latestPeriod: PeriodOption;
+};

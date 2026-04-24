@@ -1,0 +1,183 @@
+import { normalizeMerchant } from "./format";
+import type { AppData, PeriodOption, Transaction } from "./types";
+
+const csvModules = import.meta.glob("../../data/*.csv", {
+  eager: true,
+  query: "?url",
+  import: "default"
+}) as Record<string, string>;
+
+export const parseFilenamePeriod = (filePath: string): PeriodOption | null => {
+  const fileName = filePath.split("/").pop() ?? "";
+  const match = fileName.match(/^(\d{4})(\d{2})\.csv$/);
+
+  if (!match) {
+    return null;
+  }
+
+  return { year: match[1], month: match[2] };
+};
+
+export const splitCsvLine = (line: string): string[] => {
+  const cells: string[] = [];
+  let current = "";
+  let inQuotes = false;
+
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+
+    if (char === '"') {
+      if (inQuotes && line[index + 1] === '"') {
+        current += '"';
+        index += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+
+    if (char === "," && !inQuotes) {
+      cells.push(current);
+      current = "";
+      continue;
+    }
+
+    current += char;
+  }
+
+  cells.push(current);
+  return cells;
+};
+
+const parseAmount = (columns: string[]): number | null => {
+  const candidates = [7, 6, 2, 5, 8, 9, 10, 11, 12]
+    .map((index) => columns[index] ?? "")
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  for (const candidate of candidates) {
+    const normalized = candidate.replaceAll(",", "");
+    const amount = Number(normalized);
+
+    if (!Number.isNaN(amount)) {
+      return amount;
+    }
+  }
+
+  return null;
+};
+
+export const parseCsvText = (
+  sourceFile: string,
+  period: PeriodOption,
+  text: string
+): Transaction[] => {
+  const rows = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  const transactions: Transaction[] = [];
+
+  rows.forEach((line, index) => {
+    const columns = splitCsvLine(line);
+    const date = (columns[0] ?? "").trim();
+    const merchant = (columns[1] ?? "").trim();
+    const amount = parseAmount(columns);
+
+    // Older CSV files contain a leading account-info row before transaction rows.
+    const isTransactionRow = /^\d{4}\/\d{1,2}\/\d{1,2}$/.test(date);
+
+    if (!isTransactionRow || !merchant || amount === null) {
+      return;
+    }
+
+    transactions.push({
+      id: `${sourceFile}-${index}`,
+      date,
+      merchant,
+      normalizedMerchant: normalizeMerchant(merchant),
+      amount,
+      year: period.year,
+      month: period.month,
+      sourceFile
+    });
+  });
+
+  return transactions;
+};
+
+export const buildPeriodIndex = (
+  periods: PeriodOption[]
+): Pick<AppData, "years" | "monthsByYear" | "latestPeriod"> => {
+  const unique = [...periods].sort((left, right) =>
+    `${left.year}${left.month}`.localeCompare(`${right.year}${right.month}`)
+  );
+
+  if (unique.length === 0) {
+    throw new Error("data ディレクトリに有効な CSV がありません。");
+  }
+
+  const years = [...new Set(unique.map((item) => item.year))];
+  const monthsByYear = Object.fromEntries(
+    years.map((year) => [
+      year,
+      unique
+        .filter((item) => item.year === year)
+        .map((item) => item.month)
+        .sort((left, right) => Number(left) - Number(right))
+    ])
+  );
+
+  return {
+    years,
+    monthsByYear,
+    latestPeriod: unique.at(-1)!
+  };
+};
+
+const decodeShiftJis = async (url: string) => {
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`CSV の取得に失敗しました: ${url}`);
+  }
+
+  const buffer = await response.arrayBuffer();
+  return new TextDecoder("shift-jis").decode(buffer);
+};
+
+export const loadAppData = async (): Promise<AppData> => {
+  const entries = Object.entries(csvModules)
+    .map(([filePath, url]) => {
+      const period = parseFilenamePeriod(filePath);
+      return period ? { filePath, url, period } : null;
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+    .sort((left, right) =>
+      `${left.period.year}${left.period.month}`.localeCompare(
+        `${right.period.year}${right.period.month}`
+      )
+    );
+
+  if (entries.length === 0) {
+    throw new Error("data ディレクトリに CSV ファイルがありません。");
+  }
+
+  const textList = await Promise.all(
+    entries.map(async (entry) => ({
+      sourceFile: entry.filePath.split("/").pop() ?? entry.filePath,
+      period: entry.period,
+      text: await decodeShiftJis(entry.url)
+    }))
+  );
+
+  const transactions = textList.flatMap((entry) =>
+    parseCsvText(entry.sourceFile, entry.period, entry.text)
+  );
+
+  if (transactions.length === 0) {
+    throw new Error("CSV から表示可能な明細を読み取れませんでした。");
+  }
+
+  return {
+    transactions,
+    ...buildPeriodIndex(entries.map((entry) => entry.period))
+  };
+};

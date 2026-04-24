@@ -1,0 +1,131 @@
+import { normalizeMerchant } from "./format";
+import type { MerchantSummary, MonthlyTotal, Transaction } from "./types";
+
+export const filterTransactions = (
+  transactions: Transaction[],
+  year: string,
+  month: string,
+  merchantQuery: string
+) => {
+  const normalizedQuery = normalizeMerchant(merchantQuery);
+
+  return transactions
+    .filter((transaction) => transaction.year === year && transaction.month === month)
+    .filter((transaction) =>
+      normalizedQuery
+        ? transaction.normalizedMerchant === normalizedQuery
+        : true
+    )
+    .sort((left, right) => left.date.localeCompare(right.date));
+};
+
+export const summarizeMerchants = (
+  transactions: Transaction[]
+): MerchantSummary[] => {
+  const map = new Map<string, MerchantSummary>();
+
+  transactions.forEach((transaction) => {
+    const current = map.get(transaction.normalizedMerchant);
+
+    if (current) {
+      current.totalAmount += transaction.amount;
+      current.count += 1;
+      return;
+    }
+
+    map.set(transaction.normalizedMerchant, {
+      merchant: transaction.merchant.trim(),
+      normalizedMerchant: transaction.normalizedMerchant,
+      totalAmount: transaction.amount,
+      count: 1
+    });
+  });
+
+  return [...map.values()].sort((left, right) => right.totalAmount - left.totalAmount);
+};
+
+export const summarizePeriod = (transactions: Transaction[]) => ({
+  totalAmount: transactions.reduce((sum, item) => sum + item.amount, 0),
+  count: transactions.length
+});
+
+export const buildPieData = (transactions: Transaction[]) => {
+  const merchantRows = summarizeMerchants(transactions);
+  const top = merchantRows.slice(0, 10).map((row) => ({
+    name: row.merchant,
+    value: row.totalAmount
+  }));
+  const otherTotal = merchantRows
+    .slice(10)
+    .reduce((sum, row) => sum + row.totalAmount, 0);
+
+  if (otherTotal !== 0) {
+    top.push({ name: "その他", value: otherTotal });
+  }
+
+  return top;
+};
+
+const buildMonthAxis = (year: string): MonthlyTotal[] =>
+  Array.from({ length: 12 }, (_, index) => {
+    const month = String(index + 1).padStart(2, "0");
+    return {
+      key: `${year}-${month}`,
+      label: `${index + 1}月`,
+      year,
+      month,
+      amount: 0
+    };
+  });
+
+export const buildYearlyTrend = (
+  transactions: Transaction[],
+  year: string
+): MonthlyTotal[] => {
+  const result = buildMonthAxis(year);
+
+  transactions
+    .filter((transaction) => transaction.year === year)
+    .forEach((transaction) => {
+      const slot = result[Number(transaction.month) - 1];
+      slot.amount += transaction.amount;
+    });
+
+  return result;
+};
+
+export const buildMerchantTrendAll = (
+  transactions: Transaction[],
+  merchant: string
+): MonthlyTotal[] => {
+  const filtered = transactions.filter(
+    (transaction) => transaction.normalizedMerchant === merchant
+  );
+
+  const periods = [...new Set(filtered.map((item) => `${item.year}-${item.month}`))].sort();
+
+  return periods.map((period) => {
+    const [year, month] = period.split("-");
+    return {
+      key: period,
+      label: `${year}/${Number(month)}`,
+      year,
+      month,
+      amount: filtered
+        .filter((item) => item.year === year && item.month === month)
+        .reduce((sum, item) => sum + item.amount, 0)
+    };
+  });
+};
+
+export const buildMerchantTrendYear = (
+  transactions: Transaction[],
+  merchant: string,
+  year: string
+) =>
+  buildYearlyTrend(
+    transactions.filter(
+      (transaction) => transaction.normalizedMerchant === merchant
+    ),
+    year
+  );
