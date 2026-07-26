@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { formatCurrency, formatDisplayDate } from "../lib/format";
 import type { Transaction, ViewMode } from "../lib/types";
+import { Pagination, usePaginatedRows } from "./Pagination";
 
 type TransactionTableProps = {
   rows: Transaction[];
@@ -12,8 +13,11 @@ export const TransactionTable = ({
   rows,
   viewMode,
   onViewModeChange
-}: TransactionTableProps) => (
-  <section className="panel">
+}: TransactionTableProps) => {
+  const pagination = usePaginatedRows(rows);
+
+  return (
+    <section className="panel">
     <div className="panel-header">
       <h2>明細一覧</h2>
       <div className="segmented">
@@ -43,7 +47,7 @@ export const TransactionTable = ({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {pagination.pageRows.map((row) => (
             <tr key={row.id}>
               <td>{formatDisplayDate(row.date)}</td>
               <td>
@@ -57,5 +61,13 @@ export const TransactionTable = ({
         </tbody>
       </table>
     </div>
-  </section>
-);
+    <Pagination
+      page={pagination.page}
+      pageCount={pagination.pageCount}
+      totalCount={rows.length}
+      start={pagination.start}
+      onPageChange={pagination.setPage}
+    />
+    </section>
+  );
+};

@@ -1,9 +1,13 @@
 import { Link } from "react-router-dom";
 import { formatCurrency } from "../lib/format";
 import type { MerchantSummary } from "../lib/types";
+import { Pagination, usePaginatedRows } from "./Pagination";
 
-export const MerchantTable = ({ rows }: { rows: MerchantSummary[] }) => (
-  <section className="panel">
+export const MerchantTable = ({ rows }: { rows: MerchantSummary[] }) => {
+  const pagination = usePaginatedRows(rows);
+
+  return (
+    <section className="panel">
     <div className="panel-header">
       <h2>店名別累計</h2>
     </div>
@@ -16,7 +20,7 @@ export const MerchantTable = ({ rows }: { rows: MerchantSummary[] }) => (
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {pagination.pageRows.map((row) => (
             <tr key={row.normalizedMerchant}>
               <td>
                 <Link to={`/merchant/${encodeURIComponent(row.merchantKey)}`}>
@@ -29,5 +33,13 @@ export const MerchantTable = ({ rows }: { rows: MerchantSummary[] }) => (
         </tbody>
       </table>
     </div>
-  </section>
-);
+    <Pagination
+      page={pagination.page}
+      pageCount={pagination.pageCount}
+      totalCount={rows.length}
+      start={pagination.start}
+      onPageChange={pagination.setPage}
+    />
+    </section>
+  );
+};

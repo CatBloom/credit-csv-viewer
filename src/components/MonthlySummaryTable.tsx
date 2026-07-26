@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { formatCurrency } from "../lib/format";
 import type { MerchantSummary, ViewMode } from "../lib/types";
+import { Pagination, usePaginatedRows } from "./Pagination";
 
 type MonthlySummaryTableProps = {
   rows: MerchantSummary[];
@@ -12,8 +13,11 @@ export const MonthlySummaryTable = ({
   rows,
   viewMode,
   onViewModeChange
-}: MonthlySummaryTableProps) => (
-  <section className="panel">
+}: MonthlySummaryTableProps) => {
+  const pagination = usePaginatedRows(rows);
+
+  return (
+    <section className="panel">
     <div className="panel-header">
       <h2>月内合計</h2>
       <div className="segmented">
@@ -43,7 +47,7 @@ export const MonthlySummaryTable = ({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {pagination.pageRows.map((row) => (
             <tr key={row.normalizedMerchant}>
               <td>
                 <Link to={`/merchant/${encodeURIComponent(row.merchantKey)}`}>
@@ -57,5 +61,13 @@ export const MonthlySummaryTable = ({
         </tbody>
       </table>
     </div>
-  </section>
-);
+    <Pagination
+      page={pagination.page}
+      pageCount={pagination.pageCount}
+      totalCount={rows.length}
+      start={pagination.start}
+      onPageChange={pagination.setPage}
+    />
+    </section>
+  );
+};
